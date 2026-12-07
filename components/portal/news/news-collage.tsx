@@ -2,7 +2,7 @@ import { NoticiaService } from '@/lib/services/noticia-service';
 import { NewsCard } from './news-card';
 import { ArrowRight, Calendar, ChevronRight } from 'lucide-react';
 import { getStorageUrl } from '@/lib/utils';
-import { separarComunicados } from '@/lib/noticias';
+import { separarComunicados, tipoComunicadoDeCategoria } from '@/lib/noticias';
 import { ComunicadosSlider, type Comunicado } from './comunicados-slider';
 import { InformacionImportante } from './informacion-importante';
 import ScrubReveal from '@/components/ui/scrub-reveal';
@@ -26,8 +26,13 @@ export async function NewsCollage() {
   // Los comunicados van fijos arriba; el collage solo muestra las eventuales
   const { permanentes, temporales, eventuales } = separarComunicados(news);
 
-  // El carrusel lleva solo los comunicados con vigencia (cada uno con su fecha); la información permanente va aparte
-  const comunicados: Comunicado[] = temporales.map((n) => ({
+  // El carrusel lleva los comunicados con vigencia; si no hay ninguno, muestra los 6 más recientes
+  // (cada uno con su fecha) para que la sección no desaparezca. La información permanente va aparte.
+  const recientes = [...news]
+    .filter((n) => tipoComunicadoDeCategoria(n.categoria) === "temporal")
+    .sort((a, b) => b.fecha_publicacion.localeCompare(a.fecha_publicacion))
+    .slice(0, 6);
+  const comunicados: Comunicado[] = (temporales.length > 0 ? temporales : recientes).map((n) => ({
     id: n.id,
     slug: n.slug,
     titulo: n.titulo,
