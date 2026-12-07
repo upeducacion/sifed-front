@@ -10,7 +10,8 @@ export const COMUNICADOS_PERMANENTES = "Comunidad Estudiantil"; // TEMPORAL vist
 export const COMUNICADOS_TEMPORALES = "Novedades Académicas"; // TEMPORAL vista previa local: "Comunicados Temporales"
 
 /** Días que un comunicado temporal sigue visible en la portada desde su publicación. */
-export const VIGENCIA_TEMPORALES_DIAS = 60; // TEMPORAL vista previa local: 30
+export const VIGENCIA_TEMPORALES_DIAS =
+  Number(process.env.NEXT_PUBLIC_VIGENCIA_TEMPORALES_DIAS) || 60; // en local se puede ampliar desde .env.local para probar
 
 export type TipoComunicado = "permanente" | "temporal";
 

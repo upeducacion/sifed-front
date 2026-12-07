@@ -12,7 +12,8 @@ import {
   Scale,
   Library,
   Newspaper,
-  Folder
+  Folder,
+  CalendarCheck
 } from "lucide-react";const adminNavItems = [
   {
     title: "Dashboard",
@@ -43,6 +44,11 @@ import {
         title: "Documentos Normativos",
         href: "/admin/portal/documentos-normativos",
         icon: Scale,
+      },
+      {
+        title: "Sustentaciones",
+        href: "/admin/portal/sustentaciones",
+        icon: CalendarCheck,
       },
       {
         title: "Plana Docente",

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { UnoptImage } from "@/components/ui/unopt-image";
-import { Users, ArrowRight, GraduationCap, Award, Landmark } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface ProgramaResumen {
@@ -71,20 +71,15 @@ export default function PosgradoFluid({ maestrias, doctorados }: PosgradoFluidPr
                <div className="h-12 w-12 relative opacity-90">
                   <UnoptImage src="/images/logo-posgrado-educacion.webp" alt="" fill className="object-contain" />
                </div>
-               <h2 className="font-serif text-5xl font-black text-white leading-[0.85] tracking-tighter">
-                 OFERTA <br /> <span className="text-uncp-gold">ACADÉMICA</span>
+               <h2 className="font-serif text-4xl font-black leading-tight tracking-tight text-white">
+                 Oferta académica
                </h2>
-               <div className="h-1 w-10 bg-uncp-gold" />
-               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 leading-relaxed max-w-[180px]">
-                 Investigación y Excelencia Académica.
-               </p>
             </div>
 
             <div className="space-y-4 pb-8">
                <Link href="/posgrado/nosotros" className="group flex items-center gap-3 text-white hover:text-uncp-gold transition-all">
-                  <Landmark className="h-4 w-4 text-uncp-gold" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Nuestra Institución</span>
-                  <ArrowRight className="h-3 w-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                  <span className="text-sm font-bold underline-offset-4 group-hover:underline">Conoce la Unidad</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                </Link>
             </div>
           </aside>
@@ -92,23 +87,11 @@ export default function PosgradoFluid({ maestrias, doctorados }: PosgradoFluidPr
           {/* LADO DERECHO: FLUJO DE CONTENIDO (COMPACTADO) */}
           <main className="lg:col-span-9 py-12 space-y-12">
             
-            {/* 01. INTRO / PROPÓSITO */}
-            <article className="max-w-2xl">
-               <span className="text-uncp-gold text-[9px] font-black uppercase tracking-[0.5em] mb-3 block">/ Propósito</span>
-               <h3 className="text-2xl md:text-3xl font-serif font-black text-white leading-tight mb-3">Liderazgo que Rediseña el Futuro</h3>
-               <p className="text-white/60 text-sm font-medium leading-relaxed italic border-l border-uncp-gold/30 pl-4">
-                 &quot;Formamos investigadores con pensamiento crítico capaces de transformar la realidad educativa nacional.&quot;
-               </p>
-            </article>
-
             {/* 02. MAESTRÍAS (LISTADO COMPLETO) */}
             <article className="space-y-4">
                <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <div className="flex items-center gap-3">
-                     <Award className="h-4 w-4 text-uncp-gold" />
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/90">Maestrías Profesionales</h4>
-                  </div>
-                  <Link href="/posgrado/maestrias" className="text-[8px] font-black uppercase tracking-widest text-uncp-gold hover:text-white transition-colors">Ver Directorio</Link>
+                  <h4 className="font-serif text-xl font-black text-white">Maestrías</h4>
+                  <Link href="/posgrado/maestrias" className="text-sm font-bold text-uncp-gold underline-offset-4 hover:text-white hover:underline">Ver todas</Link>
                </div>
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {maestrias.map(m => <VisualProgramCard key={m.id} programa={m} />)}
@@ -118,34 +101,34 @@ export default function PosgradoFluid({ maestrias, doctorados }: PosgradoFluidPr
             {/* 03. DOCTORADOS (LISTADO COMPLETO) */}
             <article className="space-y-4">
                <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <div className="flex items-center gap-3">
-                     <GraduationCap className="h-4 w-4 text-uncp-gold" />
-                     <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/90">Doctorados Académicos</h4>
-                  </div>
-                  <Link href="/posgrado/doctorados" className="text-[8px] font-black uppercase tracking-widest text-uncp-gold hover:text-white transition-colors">Ver Directorio</Link>
+                  <h4 className="font-serif text-xl font-black text-white">Doctorado</h4>
+                  <Link href="/posgrado/doctorados" className="text-sm font-bold text-uncp-gold underline-offset-4 hover:text-white hover:underline">Ver todos</Link>
                </div>
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {doctorados.map(d => <VisualProgramCard key={d.id} programa={d} />)}
                </div>
             </article>
 
-            {/* 04. COMUNIDAD / DOCENTES */}
-            <article className="relative overflow-hidden rounded-xl bg-white/[0.03] border border-white/10 p-6 group">
-               <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <Users className="h-20 w-20 text-white" />
+            {/* Formación continua */}
+            <article className="flex flex-col items-start gap-4 border-t border-white/15 pt-6 md:flex-row md:items-center md:justify-between">
+               <div>
+                  <h4 className="font-serif text-xl font-black text-white">Diplomados, cursos y talleres</h4>
+                  <p className="mt-1 text-sm text-white/70">Formación continua de corta duración.</p>
                </div>
-               <div className="flex flex-col md:flex-row items-center gap-6">
-                  <div className="h-12 w-12 rounded-xl bg-uncp-gold/10 border border-uncp-gold/20 flex items-center justify-center">
-                     <Landmark className="h-6 w-6 text-uncp-gold" />
-                  </div>
-                  <div className="flex-1 text-center md:text-left space-y-1">
-                     <h4 className="text-lg font-serif font-black text-white leading-tight">Plana Docente de Excelencia</h4>
-                     <p className="text-white/40 text-[10px] font-medium leading-relaxed">Investigadores Renacyt líderes en producción científica nacional e internacional.</p>
-                  </div>
-                  <Link href="/posgrado/plana-docente" className="shrink-0 px-5 py-2.5 bg-white text-brand-950 rounded-lg font-black text-[9px] uppercase tracking-widest hover:bg-uncp-gold transition-all">
-                     Conocer Investigadores
-                  </Link>
+               <Link href="/posgrado/formacion-continua" className="shrink-0 text-sm font-bold text-uncp-gold underline-offset-4 hover:text-white hover:underline">
+                  Ver formación continua
+               </Link>
+            </article>
+
+            {/* 04. DOCENTES */}
+            <article className="flex flex-col items-start gap-4 border-t border-white/15 pt-6 md:flex-row md:items-center md:justify-between">
+               <div>
+                  <h4 className="font-serif text-xl font-black text-white">Plana docente</h4>
+                  <p className="mt-1 text-sm text-white/70">Conoce a los docentes de la Unidad de Posgrado.</p>
                </div>
+               <Link href="/posgrado/plana-docente" className="shrink-0 rounded-md bg-uncp-gold px-5 py-2.5 text-sm font-bold text-brand-950 transition-colors hover:bg-gold-300">
+                  Ver docentes
+               </Link>
             </article>
 
           </main>

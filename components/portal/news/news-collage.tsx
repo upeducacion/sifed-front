@@ -3,7 +3,8 @@ import { NewsCard } from './news-card';
 import { ArrowRight, Calendar, ChevronRight } from 'lucide-react';
 import { getStorageUrl } from '@/lib/utils';
 import { separarComunicados } from '@/lib/noticias';
-import { ComunicadosPanel } from './comunicados-panel';
+import { ComunicadosSlider, type Comunicado } from './comunicados-slider';
+import { InformacionImportante } from './informacion-importante';
 import ScrubReveal from '@/components/ui/scrub-reveal';
 import { UnoptImage } from "@/components/ui/unopt-image";
 import Link from 'next/link';
@@ -25,16 +26,38 @@ export async function NewsCollage() {
   // Los comunicados van fijos arriba; el collage solo muestra las eventuales
   const { permanentes, temporales, eventuales } = separarComunicados(news);
 
+  // El carrusel lleva solo los comunicados con vigencia (cada uno con su fecha); la información permanente va aparte
+  const comunicados: Comunicado[] = temporales.map((n) => ({
+    id: n.id,
+    slug: n.slug,
+    titulo: n.titulo,
+    imagen: n.imagen_url ? getStorageUrl(n.imagen_url) : null,
+    fecha: n.fecha_humana,
+  }));
+
   // Separar: 1 Principal (Hero) y 3 Secundarias (Lista)
   const heroNews = eventuales[0];
   const listNews = eventuales.slice(1, 4);
 
   return (
-    <section className="container-query-name w-full bg-white px-4 py-14 sm:py-20 md:px-8">
+    <>
+    {(comunicados.length > 0 || permanentes.length > 0 || heroNews) && (
+    <section className="container-query-name w-full bg-white px-4 py-10 sm:py-12 md:px-8">
       <div className="page-shell-wide">
 
-        {/* COMUNICADOS: PERMANENTES + TEMPORALES */}
-        <ComunicadosPanel permanentes={permanentes} temporales={temporales} />
+        {/* COMUNICADOS (carrusel) e INFORMACIÓN IMPORTANTE comparten la fila; cada uno es su propio bloque */}
+        {(comunicados.length > 0 || permanentes.length > 0) && (
+          <div
+            className={
+              "grid grid-cols-1 items-start gap-8 " +
+              (comunicados.length > 0 && permanentes.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_24rem] " : "") +
+              (heroNews ? "mb-12 sm:mb-16" : "")
+            }
+          >
+            {comunicados.length > 0 && <ComunicadosSlider items={comunicados} />}
+            <InformacionImportante noticias={permanentes} />
+          </div>
+        )}
 
         {heroNews && (<>
         {/* Header de Sección */}
@@ -125,5 +148,7 @@ export async function NewsCollage() {
         </>)}
       </div>
     </section>
+    )}
+    </>
   );
 }

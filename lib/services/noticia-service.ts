@@ -17,17 +17,36 @@ function unwrapResponse<T>(response: unknown): T {
   return response as T;
 }
 
+/**
+ * Las sustentaciones se guardan como noticias de la sección "Sustentaciones", pero se publican
+ * solo en /sustentaciones y en la portada (y desaparecen al pasar su fecha). No deben aparecer
+ * como noticias normales.
+ */
+const esSeccionSustentaciones = (nombre?: string | null) =>
+  !!nombre && nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase() === 'sustentaciones';
+
+async function leerNoticiasPublicas(page: number, categoria?: string): Promise<NoticiaResponse> {
+  const params: Record<string, string | number> = { page };
+  if (categoria) params.categoria = categoria;
+  const data = await fetchPublic<unknown>('portal/noticias', { params, next: { tags: ['noticias'] } });
+
+  if (Array.isArray(data)) {
+      return { data: data as Noticia[], meta: { current_page: 1, last_page: 1, per_page: 100, total: data.length }, links: { first: '', last: '', prev: null, next: null } };
+  }
+  return data as NoticiaResponse;
+}
+
 export const NoticiaService = {
   // Public Portal Methods
   getAllPublic: async (page = 1, categoria?: string): Promise<NoticiaResponse> => {
-    const params: Record<string, string | number> = { page };
-    if (categoria) params.categoria = categoria;
-    const data = await fetchPublic<unknown>('portal/noticias', { params, next: { tags: ['noticias'] } });
-    
-    if (Array.isArray(data)) {
-        return { data: data as Noticia[], meta: { current_page: 1, last_page: 1, per_page: 100, total: data.length }, links: { first: '', last: '', prev: null, next: null } };
-    }
-    return data as NoticiaResponse;
+    const respuesta = await leerNoticiasPublicas(page, categoria);
+    return { ...respuesta, data: (respuesta.data ?? []).filter((n) => !esSeccionSustentaciones(n.categoria?.nombre)) };
+  },
+
+  /** Noticias de la sección "Sustentaciones" (datos de las sustentaciones publicadas). */
+  getSustentacionesPublic: async (): Promise<Noticia[]> => {
+    const respuesta = await leerNoticiasPublicas(1);
+    return (respuesta.data ?? []).filter((n) => esSeccionSustentaciones(n.categoria?.nombre));
   },
 
   getBySlugPublic: async (slug: string): Promise<Noticia> => {
@@ -36,7 +55,8 @@ export const NoticiaService = {
   },
 
   getCategoriesWithNews: async (): Promise<NoticiaCategoria[]> => {
-    return await fetchPublic<NoticiaCategoria[]>('portal/noticias-categorias', { next: { tags: ['noticias'] } });
+    const categorias = await fetchPublic<NoticiaCategoria[]>('portal/noticias-categorias', { next: { tags: ['noticias'] } });
+    return categorias.filter((c) => !esSeccionSustentaciones(c.nombre));
   },
 
   // Admin Methods

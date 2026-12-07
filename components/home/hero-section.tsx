@@ -96,6 +96,11 @@ const staticSlides = [
   },
 ];
 
+// Fotos del hero que se usan desde el proyecto en lugar de la guardada en el panel (por slug del programa)
+const IMAGEN_HERO_LOCAL: Record<string, string> = {
+  "doctorado-en-ciencias-de-la-educacion": "/banner/hero-doctorado.webp",
+};
+
 export default async function HeroSection() {
   // Fetch de datos en el servidor
   let programas: Programa[] = [];
@@ -119,7 +124,7 @@ export default async function HeroSection() {
 
         return {
           id: p.id || idx + 100,
-          src: d.hero_imagen_url ? getStorageUrl(d.hero_imagen_url) : staticSlides[0].src,
+          src: IMAGEN_HERO_LOCAL[p.slug] ?? (d.hero_imagen_url ? getStorageUrl(d.hero_imagen_url) : staticSlides[0].src),
           alt: p.titulo,
           badge: d.categoria || p.tipo,
           preTitle: d.hero_pre_title || "",

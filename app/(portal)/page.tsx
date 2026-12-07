@@ -1,15 +1,12 @@
 import HeroSection from "@/components/home/hero-section";
 import InstitutionalShowcase from "@/components/home/institutional-showcase";
 import { NewsCollage } from "@/components/portal/news/news-collage";
-import EcosistemaSection from "@/components/home/ecosistema-section";
-import ProgramSelectorSection from "@/components/home/program-selector-section";
 import PosgradoSection from "@/components/home/posgrado-section";
 import InfoSection from "@/components/home/info-section";
 import FAQSection from "@/components/home/faq-section";
-import QuickAccessSection from "@/components/home/quick-access-section";
 import SocialHubSection from "@/components/home/social-hub-section";
 import NewsPopupModal from "@/components/home/news-popup-modal";
-import StatementBand from "@/components/home/statement-band";
+import SustentacionesSection from "@/components/home/sustentaciones-section";
 import { NoticiaService } from "@/lib/services/noticia-service";
 import { Noticia } from "@/types/noticia";
 
@@ -37,23 +34,22 @@ export default async function Home() {
       {/* SECCION NOTICIAS */}
       <NewsCollage />
       
+      {/* PRÓXIMAS SUSTENTACIONES (se oculta si no hay ninguna) */}
+      <SustentacionesSection />
+
       {/* VITRINA INSTITUCIONAL */}
       <InstitutionalShowcase />
 
       {/* OFERTA ACADÉMICA */}
       <PosgradoSection />
       
-      {/* COMUNIDAD Y REDES */}
-      <SocialHubSection />
-      <FAQSection />
-      
-      <EcosistemaSection />
-      <ProgramSelectorSection />
-      <QuickAccessSection />
-
-      <StatementBand />
-
+      {/* PARA ESTUDIANTES Y POSTULANTES */}
       <InfoSection />
+
+      {/* AULA VIRTUAL Y REDES */}
+      <SocialHubSection />
+
+      <FAQSection />
     </>
   );
 }

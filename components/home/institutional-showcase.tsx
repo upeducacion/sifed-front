@@ -44,21 +44,54 @@ export default async function InstitutionalShowcase() {
   const interleaved = Array.from({ length: Math.max(...groups.map((g) => g.length)) })
     .flatMap((_, i) => groups.map((g) => g[i]).filter(Boolean));
 
+  const fotos = interleaved.map(({ url, title }) => ({ url, title }));
+  const frase = "Las sustentaciones, clases y ceremonias que han marcado nuestra formación de posgrado.";
+
   return (
-    <section className="w-full bg-black py-20 overflow-hidden border-y border-white/5">
-      <div className="page-shell-wide mb-12 flex flex-col items-end justify-between gap-6 md:flex-row">
-        <div className="max-w-xl">
-          <span className="text-uncp-gold font-black uppercase tracking-[0.4em] text-[9px] mb-4 block opacity-60">Archivo de Calidad Educativa</span>
-          <h2 className="font-serif text-4xl md:text-6xl font-black text-white leading-tight tracking-tighter">
-            Memoria <span className="text-brand-400">Institucional</span>
-          </h2>
-        </div>
-        <Link href="/galeria-fotos" className="group flex items-center gap-3 text-white/40 font-black text-[10px] uppercase tracking-[0.3em] hover:text-uncp-gold transition-all bg-white/5 px-5 py-2.5 rounded-full border border-white/5">
-           Archivo Completo <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+    <section
+      className="relative w-full overflow-hidden border-b border-border bg-brand-50 [--u:0.62px] md:h-[max(calc(760*var(--u)),520px)] md:[--u:clamp(0.42px,0.0778vw,1.25px)]"
+    >
+      {/* Celular: primero el texto y debajo el arco de fotos, más grandes */}
+      <div className="px-6 pt-12 text-center md:hidden">
+        <h2 className="font-serif text-3xl font-black leading-tight tracking-tight text-brand-950">
+          Memoria institucional
+        </h2>
+        <p className="mx-auto mt-3 max-w-sm text-base leading-relaxed text-brand-800/85">{frase}</p>
+        <Link
+          href="/galeria-fotos"
+          className="mt-5 inline-flex items-center gap-2 rounded-md bg-brand-950 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800"
+        >
+          Ver el archivo completo <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
 
-      <OrbitGallery photos={interleaved.map(({ url, title }) => ({ url, title }))} />
+      {/* La rueda: en celular ocupa su propio espacio; en pantalla ancha es el fondo de toda la sección */}
+      <div className="relative h-[215px] md:static md:h-0">
+        <OrbitGallery photos={fotos} />
+      </div>
+
+      {/* Pantalla ancha: la frase y el texto van dentro del arco, bajo las tarjetas */}
+      <p
+        className="absolute left-1/2 z-10 hidden -translate-x-1/2 text-center font-serif font-black leading-tight tracking-tight text-brand-950 md:block"
+        style={{ top: "calc(340 * var(--u))", width: "min(calc(640 * var(--u)), 88%)", fontSize: "max(calc(34 * var(--u)), 1.3rem)" }}
+      >
+        {frase}
+      </p>
+      <div className="absolute inset-x-0 bottom-0 z-10 mx-auto hidden max-w-2xl px-6 pb-14 text-center md:block">
+        <h2 className="font-serif text-5xl font-black leading-tight tracking-tight text-brand-950">
+          Memoria institucional
+        </h2>
+        <p className="mt-3 text-lg leading-relaxed text-brand-800/80">
+          Sustentaciones, investigaciones y actividades de la Unidad de Posgrado de la Facultad de Educación,
+          registradas en fotos.
+        </p>
+        <Link
+          href="/galeria-fotos"
+          className="mt-5 inline-flex items-center gap-2 rounded-md bg-brand-950 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800"
+        >
+          Ver el archivo completo <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
     </section>
   );
 }

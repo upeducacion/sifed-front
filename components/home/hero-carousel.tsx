@@ -2,15 +2,9 @@
 
 import Link from "next/link";
 import { UnoptImage } from "@/components/ui/unopt-image";
-import {
-  ArrowRight, ChevronRight, ChevronLeft, BookOpen,
-  ClipboardList, Clock, GraduationCap, Layers, LucideIcon,
-} from "lucide-react";
+import { ArrowRight, ChevronRight, ChevronLeft } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence, Variants } from "framer-motion";
-import { cn } from "@/lib/utils";
-import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
+import { motion, AnimatePresence, Variants, useReducedMotion } from "framer-motion";
 
 const AUTOPLAY_DELAY = 12000;
 
@@ -27,14 +21,6 @@ interface Slide {
   curriculumLink: string;
   inscripcionLink: string;
 }
-
-// Mapa de iconos para resolver el componente en el cliente
-const ICON_MAP: Record<string, LucideIcon> = {
-  Clock,
-  Layers,
-  GraduationCap,
-  BookOpen,
-};
 
 interface HeroCarouselProps {
   slides: Slide[];
@@ -55,80 +41,75 @@ const fadeUp: Variants = {
   exit: { opacity: 0, y: -6, filter: "blur(2px)", transition: { duration: 0.18 } },
 };
 
-const statsCard: Variants = {
-  hidden: { opacity: 0, x: 16, filter: "blur(3px)" },
-  visible: (delay = 0) => ({
-    opacity: 1, x: 0, filter: "blur(0px)",
-    transition: {
-      delay: delay * 0.7,
-      duration: 0.32,
-      ease: [0.22, 1, 0.36, 1] as const
-    },
-  }),
-  exit: { opacity: 0, x: 10, filter: "blur(2px)", transition: { duration: 0.16 } },
-};
-
 export default function HeroCarousel({ slides }: HeroCarouselProps) {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 40 }, [
-    Autoplay({ delay: AUTOPLAY_DELAY, stopOnInteraction: false, stopOnMouseEnter: false }),
-  ]);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
+  const reduceMotion = useReducedMotion();
+  const total = slides.length;
+  const scrollSnaps = slides;
 
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    setSelectedIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
+  const scrollTo = useCallback((i: number) => setSelectedIndex(i), []);
+  const scrollPrev = useCallback(() => setSelectedIndex((i) => (i - 1 + total) % total), [total]);
+  const scrollNext = useCallback(() => setSelectedIndex((i) => (i + 1) % total), [total]);
 
+  // Pasa sola cada AUTOPLAY_DELAY; al elegir una a mano el reloj vuelve a empezar
   useEffect(() => {
-    if (!emblaApi) return;
-    onSelect();
-    setScrollSnaps(emblaApi.scrollSnapList());
-    emblaApi.on("select", onSelect);
-    emblaApi.on("reInit", onSelect);
-  }, [emblaApi, onSelect]);
-
-  const scrollTo = useCallback((i: number) => emblaApi?.scrollTo(i), [emblaApi]);
-  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
+    if (total < 2) return;
+    const t = setTimeout(scrollNext, AUTOPLAY_DELAY);
+    return () => clearTimeout(t);
+  }, [selectedIndex, total, scrollNext]);
 
   const slide = slides[selectedIndex] ?? slides[0];
 
   return (
-    <section className="relative w-full min-h-[calc(100vh-5rem)] bg-brand-950 overflow-hidden group/hero" aria-label="Carrusel de Programas Académicos Destacados">
+    <section className="relative w-full min-h-screen bg-brand-950 overflow-hidden group/hero" aria-label="Carrusel de Programas Académicos Destacados">
 
-      {/* Imágenes */}
-      <div className="overflow-hidden absolute inset-0" ref={emblaRef}>
-        <div className="flex h-full w-full touch-pan-y">
-          {slides.map((s, idx) => (
-            <div className="flex-[0_0_100%] min-w-0 relative h-full" key={s.id}>
-              {/* Fondo: la misma imagen muy desenfocada. Las portadas suelen ser afiches con
-                  texto, así que nunca se muestran recortadas detrás del título. */}
-              <UnoptImage
-                src={s.src} alt="" aria-hidden fill
-                quality={50}
-                sizes="50vw"
-                className={cn(
-                  "object-cover object-center blur-2xl opacity-60 transition-transform duration-[9000ms] ease-linear",
-                  idx === selectedIndex ? "scale-[1.18]" : "scale-110"
-                )}
-                priority={idx === 0}
-              />
-              {/* Afiche completo a la derecha (desktop) */}
-              <div className="absolute inset-y-[9%] right-[5%] hidden w-[42%] lg:block">
+      {/* Fondo fijo de la UNCP: es igual en todas, así que no se desliza; solo cambia la persona */}
+      <div className="absolute inset-0 overflow-hidden">
+        <UnoptImage
+          src="/images/fondouncp1920x1080.webp" alt="" aria-hidden fill
+          quality={75}
+          sizes="100vw"
+          className="object-cover object-center opacity-50"
+          priority
+        />
+
+        {/* Círculo de acento detrás de la persona; se reconstruye en cada diapositiva */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`aro-${slide.id}`}
+            aria-hidden="true"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.82 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.04 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute right-[9%] top-[16%] hidden aspect-square h-[62%] rounded-full border border-uncp-gold/35 lg:block"
+          />
+        </AnimatePresence>
+
+        {/* Persona: entra desde la derecha con un leve desenfoque y sale hacia la izquierda */}
+        <div className="absolute inset-y-[9%] right-[5%] hidden w-[42%] lg:block">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={slide.id}
+              className="absolute inset-0"
+              initial={reduceMotion ? false : { opacity: 0, x: 70, scale: 0.95, filter: "blur(8px)" }}
+              animate={{ opacity: 1, x: 0, scale: 1, filter: "blur(0px)" }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.98, filter: "blur(6px)" }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <motion.div
+                className="relative h-full w-full"
+                              >
                 <UnoptImage
-                  src={s.src} alt={s.alt} fill
+                  src={slide.src} alt={slide.alt} fill
                   quality={85}
                   sizes="45vw"
-                  className={cn(
-                    "object-contain object-center drop-shadow-2xl transition-transform duration-[9000ms] ease-linear",
-                    idx === selectedIndex ? "scale-[1.03]" : "scale-100"
-                  )}
-                  priority={idx === 0}
+                  className="object-contain object-bottom drop-shadow-2xl"
+                  priority
                 />
-              </div>
-            </div>
-          ))}
+              </motion.div>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
@@ -136,27 +117,6 @@ export default function HeroCarousel({ slides }: HeroCarouselProps) {
       {/* Móvil: velo uniforme. Desktop: solo oscurece la mitad del texto y deja el afiche nítido */}
       <div aria-hidden="true" className="absolute inset-0 z-[1] bg-brand-950/75 lg:bg-transparent lg:bg-gradient-to-r lg:from-brand-950/95 lg:via-brand-950/70 lg:via-40% lg:to-transparent lg:to-55% pointer-events-none" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-32 bg-gradient-to-t from-brand-950/90 to-transparent pointer-events-none" />
-
-      {/* Orbes decorativos animados */}
-      <div aria-hidden="true" className="absolute top-1/4 right-[20%] z-[1] w-[28rem] h-[28rem] rounded-full bg-brand-600/10 blur-[100px] animate-pulse pointer-events-none" />
-      <div aria-hidden="true" className="absolute bottom-1/4 right-[30%] z-[1] w-72 h-72 rounded-full bg-uncp-gold/6 blur-[80px] pointer-events-none"
-        style={{ animation: "pulse 5s ease-in-out infinite", animationDelay: "2.5s" }} />
-
-      {/* Número de slide decorativo */}
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={`num-${selectedIndex}`}
-          aria-hidden="true"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-          className="absolute right-6 bottom-16 z-[2] font-serif font-black select-none pointer-events-none text-white/[0.06] leading-none lg:hidden"
-          style={{ fontSize: "clamp(8rem, 20vw, 18rem)" }}
-        >
-          {String(selectedIndex + 1).padStart(2, "0")}
-        </motion.span>
-      </AnimatePresence>
 
       {/* Contenido principal */}
       <div className="absolute inset-0 z-10 flex items-center px-8 md:px-16 xl:px-24 pointer-events-none">
@@ -174,7 +134,7 @@ export default function HeroCarousel({ slides }: HeroCarouselProps) {
               {slide.preTitle && (
                 <motion.span
                   variants={fadeUp} custom={0.05}
-                  className="block text-uncp-gold font-bold uppercase tracking-[0.3em] text-xs mb-4 drop-shadow-md"
+                  className="block text-uncp-gold font-semibold text-sm md:text-base mb-3 drop-shadow-md"
                 >
                   {slide.preTitle}
                 </motion.span>
@@ -225,52 +185,38 @@ export default function HeroCarousel({ slides }: HeroCarouselProps) {
               {/* Botones */}
               <motion.div
                 variants={fadeUp} custom={0.7}
-                className="flex flex-col sm:flex-row gap-4"
+                className="flex flex-col sm:flex-row gap-3"
               >
                 <Link
                   href={slide.curriculumLink}
                   aria-label={`Conocer más detalles de la ${slide.title}`}
-                  className="group/btn relative overflow-hidden flex h-14 items-center justify-center gap-3 rounded-xl bg-brand-600 px-8 text-sm font-extrabold text-white shadow-lg shadow-brand-950/40 transition-all hover:bg-brand-500 hover:-translate-y-0.5 hover:shadow-2xl border border-brand-500/40"
+                  className="flex h-12 items-center justify-center gap-2 rounded-md bg-uncp-gold px-7 text-sm font-bold text-brand-950 transition-colors hover:bg-gold-300"
                 >
-                  <span aria-hidden="true" className="absolute inset-0 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12" />
-                  <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                  <span>Conocer más</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover/btn:translate-x-1" strokeWidth={2.5} />
+                  Conocer más
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                 </Link>
 
                 <Link
                   href={slide.inscripcionLink}
                   aria-label={`Guía de inscripción para la ${slide.title}`}
-                  className="group/btn flex h-14 items-center justify-center gap-3 rounded-xl bg-white/10 backdrop-blur-md border-2 border-white/30 px-8 text-sm font-bold text-white transition-all hover:bg-uncp-gold hover:border-uncp-gold hover:text-brand-950 hover:-translate-y-0.5"
+                  className="flex h-12 items-center justify-center rounded-md border border-white/50 px-7 text-sm font-bold text-white transition-colors hover:bg-white hover:text-brand-950"
                 >
-                  <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                  <span>Guía de Inscripción</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover/btn:translate-x-1" strokeWidth={2.5} />
+                  Guía de inscripción
                 </Link>
               </motion.div>
 
-              {/* —— Stats (fila bajo los botones; la derecha la ocupa el afiche) —— */}
-              <div className="mt-8 hidden flex-wrap gap-3 md:flex [@media(max-height:820px)]:mt-5">
-              {slide.stats.map((stat, i) => {
-                const IconComponent = ICON_MAP[stat.iconName] || BookOpen;
-                return (
-                  <motion.div
-                    key={stat.label}
-                    variants={statsCard}
-                    custom={0.75 + i * 0.12}
-                    className="flex items-center gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg px-4 py-3 hover:bg-white/15 hover:border-white/30 transition-all"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-600/40 border border-brand-500/40">
-                      <IconComponent aria-hidden="true" className="h-4 w-4 text-white" strokeWidth={2} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">{stat.label}</p>
-                      <p className="text-sm font-black text-white leading-tight">{stat.value}</p>
-                    </div>
-                  </motion.div>
-                );
-              })}
-              </div>
+              {/* Datos del programa: texto simple con separadores, sin cajitas ni íconos */}
+              <motion.dl
+                variants={fadeUp} custom={0.8}
+                className="mt-8 hidden divide-x divide-white/25 md:flex [@media(max-height:820px)]:mt-5"
+              >
+                {slide.stats.map((stat) => (
+                  <div key={stat.label} className="px-5 first:pl-0 last:pr-0">
+                    <dt className="text-xs text-white/65">{stat.label}</dt>
+                    <dd className="mt-0.5 text-sm font-bold text-white">{stat.value}</dd>
+                  </div>
+                ))}
+              </motion.dl>
             </motion.div>
           </AnimatePresence>
 
@@ -324,7 +270,7 @@ export default function HeroCarousel({ slides }: HeroCarouselProps) {
                 <motion.span
                   animate={{
                     width: idx === selectedIndex ? "2rem" : "0.375rem",
-                    backgroundColor: idx === selectedIndex ? "var(--color-uncp-gold)" : "color-mix(in srgb, var(--color-white) 50%, transparent)",
+                    backgroundColor: idx === selectedIndex ? "#e5b212" : "rgba(255,255,255,0.5)",
                   }}
                   transition={{ duration: 0.4 }}
                   className="block h-1.5 rounded-full"
