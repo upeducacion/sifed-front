@@ -512,3 +512,18 @@ details[open] > .details-reveal {
     animation: none;
   }
 }
+
+/* Rueda de tarjetas de Memoria institucional: una vuelta completa cada 90 s */
+@keyframes rueda-memoria {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rueda-memoria {
+  animation: rueda-memoria 90s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rueda-memoria {
+    animation: none;
+  }
+}

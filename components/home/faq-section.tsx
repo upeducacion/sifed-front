@@ -77,12 +77,11 @@ export default function FAQSection() {
           {/* Columna Derecha: Acordeón (Con padding inferior para compensar) */}
           <div className="lg:col-span-7 order-1 lg:order-2 pb-16">
             <div className="mb-8">
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-uncp-gold mb-2 block">Soporte Académico</span>
-              <h2 className="text-3xl md:text-4xl font-serif font-black text-brand-950 mb-4 leading-tight">
-                Preguntas Frecuentes
+              <h2 className="text-3xl md:text-4xl font-serif font-black tracking-tight text-brand-950 mb-4 leading-tight">
+                Preguntas frecuentes
               </h2>
               <p className="text-base text-muted-foreground font-medium max-w-xl">
-                Resolvemos sus dudas principales sobre el proceso de admisión.
+                Lo que más se consulta sobre la admisión.
               </p>
             </div>
 

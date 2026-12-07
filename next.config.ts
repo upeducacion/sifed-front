@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // El flyer de sustentaciones lee fuentes y logos de /assets en tiempo de ejecución: se incluyen en el despliegue
+  outputFileTracingIncludes: {
+    "/api/sustentaciones/flyer": ["./assets/**/*"],
+  },
   images: {
     qualities: [25, 50, 75, 85, 100],
     dangerouslyAllowSVG: true,

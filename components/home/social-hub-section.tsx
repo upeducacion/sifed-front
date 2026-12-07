@@ -14,9 +14,8 @@ export default async function SocialHubSection() {
           {/* COLUMNA IZQUIERDA: INFORMACIÓN Y ACCESOS (4 COLUMNAS) */}
           <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-32">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-600 mb-3 block">Comunidad Digital</span>
-              <h2 className="text-3xl md:text-4xl font-serif font-black text-brand-950 leading-tight">
-                Conéctate con nuestra <br /> <span className="text-brand-600">Unidad de Posgrado</span>
+              <h2 className="text-3xl md:text-4xl font-serif font-black tracking-tight text-brand-950 leading-tight">
+                Aula virtual y redes
               </h2>
               <p className="text-base text-muted-foreground font-medium mt-4 leading-relaxed">
                 Accede al Aula Virtual para tu formación académica y síguenos en nuestras redes sociales para estar al día con las últimas novedades.
@@ -36,7 +35,6 @@ export default async function SocialHubSection() {
                     <MonitorPlay className="h-6 w-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-brand-300 block mb-0.5">Acceso Seguro</span>
                     <span className="text-base font-bold">Aula Virtual</span>
                   </div>
                 </div>

@@ -129,7 +129,7 @@ export default function DocenteContent({ initialData }: DocenteContentProps) {
             <p className="text-muted-foreground">Intenta ajustar tu búsqueda o filtros.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          <div className="columns-1 gap-5 md:columns-2 xl:columns-3">
             {docentes.map((docente) => (
               <DocenteCard key={docente.id} docente={docente} />
             ))}

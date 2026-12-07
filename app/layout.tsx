@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Sora } from "next/font/google";
+import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
-const sora = Sora({
+// Títulos con serifa (institucional); el texto sigue en Plus Jakarta Sans
+const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
   display: "swap",
@@ -81,7 +82,7 @@ export default async function RootLayout({
   const websiteJsonLd = getWebsiteJsonLd();
 
   return (
-    <html lang="es" className={`${sora.variable} ${jakarta.variable}`} data-scroll-behavior="smooth">
+    <html lang="es" className={`${fraunces.variable} ${jakarta.variable}`} data-scroll-behavior="smooth">
       <head>
         <script
           type="application/ld+json"

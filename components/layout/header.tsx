@@ -107,6 +107,7 @@ const menuItems = [
 const mainLinks = [
   { label: "Plana Docente", href: "/posgrado/plana-docente" },
   { label: "Trámites", href: "/tramites" },
+  { label: "Sustentaciones", href: "/sustentaciones" },
   { label: "Portales", href: "/portales-institucionales" },
 ];
 
@@ -114,38 +115,29 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const [sobreHero, setSobreHero] = useState(true);
   const pathname = usePathname();
+  // En la portada, arriba del todo, el header es transparente sobre el hero
+  const esPortada = pathname === "/";
+  const transparente = esPortada && sobreHero && !mobileMenuOpen && !activeSubmenu;
   const activeMenuItem = menuItems.find((item) => item.label === activeSubmenu);
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      
-      if (currentScrollY > lastScrollY && currentScrollY > 120) {
-        // Scrolling down y pasado un umbral inicial
-        setIsVisible(false);
-      } else {
-        // Scrolling up o en el tope de la página
-        setIsVisible(true);
-      }
-
-      setScrolled(currentScrollY > 20);
-      
-      setLastScrollY(currentScrollY);
+      setScrolled(window.scrollY > 20);
+      // El hero ocupa toda la pantalla: el header sigue transparente hasta que se termina de recorrer
+      setSobreHero(window.scrollY < window.innerHeight - 96);
     };
-
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   // Cerrar menú al cambiar de ruta
   useEffect(() => {
     const t = setTimeout(() => {
       setMobileMenuOpen(false);
       setActiveSubmenu(null);
-      setIsVisible(true);
     }, 10);
     return () => clearTimeout(t);
   }, [pathname]);
@@ -169,36 +161,54 @@ export default function Header() {
   return (
     <>
       <header style={{ viewTransitionName: "site-header" }} className={cn(
-        "sticky top-0 z-50 w-full transition-all duration-300 border-b font-sans",
-        "h-16 lg:h-20", // Altura fija para evitar layout shifts
-        scrolled 
-          ? "bg-background/90 backdrop-blur-xl border-border/80 shadow-soft"
-          : "bg-background border-border",
-        !isVisible && !mobileMenuOpen && "-translate-y-full shadow-none" // Ocultar al bajar
+        esPortada ? "fixed inset-x-0 top-0" : "sticky top-0",
+        "z-50 w-full border-b font-sans transition-[height,background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-[var(--motion-ease)]",
+        scrolled ? "h-16 lg:h-[4.25rem]" : "h-16 lg:h-20", // Se encoge un poco al bajar
+        transparente
+          ? scrolled
+            ? "bg-brand-950/35 backdrop-blur-md border-white/10" // sobre el hero con scroll: translúcido, el contenido pasa por detrás
+            : "bg-transparent border-transparent"
+          : scrolled
+            ? "bg-background/90 backdrop-blur-xl border-border/80 shadow-soft"
+            : "bg-background border-border",
       )}>
+        {/* Velo suave arriba del hero para que el texto blanco se lea sobre cualquier foto */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-brand-950/60 to-transparent transition-opacity duration-500 ease-[var(--motion-ease)]",
+            transparente && !scrolled ? "opacity-100" : "opacity-0"
+          )}
+        />
         <div className="page-shell-wide relative z-50 grid h-full grid-cols-[minmax(0,1fr)_auto] items-center lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           
           {/* BRAND */}
           <Link href="/" className="group relative z-50 flex min-w-0 max-w-full shrink-0 cursor-pointer items-center gap-2 justify-self-start lg:max-w-none lg:gap-4">
             {/* Logo Posgrado */}
-            <span className="relative block h-9 w-9 shrink-0 lg:h-10 lg:w-10">
-              <UnoptImage src="/images/logo-posgrado-educacion.webp" alt="Posgrado Educación UNCP" fill className="object-contain" />
+            <span className="relative block h-11 w-11 shrink-0 lg:h-14 lg:w-14">
+              <UnoptImage
+                src="/images/logo-posgrado-educacion.webp"
+                alt="Posgrado Educación UNCP"
+                fill
+                sizes="56px"
+                className={cn(
+                  "object-contain transition-[filter] duration-500 ease-[var(--motion-ease)]",
+                  transparente && "[filter:drop-shadow(0_0_1.5px_#fff)_drop-shadow(0_0_6px_rgba(255,255,255,0.85))]"
+                )}
+              />
             </span>
             
             {/* Texto */}
               <div className="min-w-0 overflow-hidden lg:flex lg:items-center lg:gap-3">
-               <div className="flex flex-col justify-center min-w-0 py-0.5">
-                <span className="hidden text-[7px] font-black uppercase tracking-widest text-muted-foreground leading-tight truncate mb-0.5 sm:block">
+               <div className="flex flex-col justify-center min-w-0 py-0.5 gap-0.5">
+                {/* Las tres líneas van en mayúsculas y con un solo tamaño */}
+                <span className={cn("hidden truncate text-[8px] font-extrabold uppercase leading-tight tracking-wide transition-colors sm:block lg:text-[9px]", transparente ? "text-white/75" : "text-muted-foreground")}>
                    Universidad Nacional del Centro del Perú
                  </span>
-                 <span className={cn(
-                   "block truncate text-[9px] font-black uppercase tracking-tight text-brand-800 leading-none sm:text-xs lg:text-sm"
-                 )}>
+                 <span className={cn("block truncate text-[8px] font-extrabold uppercase leading-tight tracking-wide transition-colors lg:text-[9px]", transparente ? "text-white/90" : "text-brand-800")}>
                    Facultad de Educación
                  </span>
-                 <span className={cn(
-                   "mt-0.5 block truncate font-serif text-sm font-black leading-none text-brand-950 transition-colors duration-200 group-hover:text-brand-600 sm:text-base lg:text-[1.35rem]"
-                 )}>
+                 <span className={cn("block truncate text-[8px] font-extrabold uppercase leading-tight tracking-wide transition-colors duration-200 lg:text-[9px]", transparente ? "text-white" : "text-brand-950 group-hover:text-brand-600")}>
                    Unidad de Posgrado
                  </span>
                </div>
@@ -221,12 +231,12 @@ export default function Header() {
                     className={cn(
                     "relative flex h-full items-center gap-1.5 px-3.5 text-sm font-bold transition-colors duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)]",
                     isActive
-                      ? "text-brand-600"
-                      : "text-muted-foreground hover:text-brand-600 after:absolute after:inset-x-3 after:bottom-5 after:h-px after:origin-left after:scale-x-0 after:bg-brand-300 after:transition-transform after:duration-[var(--motion-duration-standard)] after:ease-[var(--motion-ease)] hover:after:scale-x-100"
+                      ? (transparente ? "text-uncp-gold" : "text-brand-600")
+                      : cn(transparente ? "text-white/85 hover:text-white" : "text-muted-foreground hover:text-brand-600", "after:absolute after:inset-x-3 after:bottom-5 after:h-px after:origin-left after:scale-x-0 after:bg-brand-300 after:transition-transform after:duration-[var(--motion-duration-standard)] after:ease-[var(--motion-ease)] hover:after:scale-x-100")
                   )}>
                     {item.label}
                     <ChevronDown className={cn(
-                      "h-3.5 w-3.5 text-muted-foreground/50 transition-transform duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)]",
+                      "h-3.5 w-3.5 transition-transform", transparente ? "text-white/60" : "text-muted-foreground/50", "transition-transform duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)]",
                       activeSubmenu === item.label && "rotate-180 text-brand-600"
                     )} />
                     {isActive && <motion.div layoutId="activeNav" className="absolute bottom-5 left-3 right-3 h-0.5 bg-uncp-gold" />}
@@ -244,8 +254,8 @@ export default function Header() {
                 className={cn(
                   "relative flex h-full items-center gap-1.5 px-3.5 text-sm font-bold transition-colors duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)]",
                   pathname === link.href
-                    ? "text-brand-600"
-                    : "text-muted-foreground hover:text-brand-600 after:absolute after:inset-x-3 after:bottom-5 after:h-px after:origin-left after:scale-x-0 after:bg-brand-300 after:transition-transform after:duration-[var(--motion-duration-standard)] after:ease-[var(--motion-ease)] hover:after:scale-x-100"
+                    ? (transparente ? "text-uncp-gold" : "text-brand-600")
+                    : cn(transparente ? "text-white/85 hover:text-white" : "text-muted-foreground hover:text-brand-600", "after:absolute after:inset-x-3 after:bottom-5 after:h-px after:origin-left after:scale-x-0 after:bg-brand-300 after:transition-transform after:duration-[var(--motion-duration-standard)] after:ease-[var(--motion-ease)] hover:after:scale-x-100")
                 )}
               >
                 {link.label}
@@ -253,9 +263,23 @@ export default function Header() {
               </Link>
             ))}
 
+            <AnimatePresence>
             {activeMenuItem && (
-              <div className="absolute left-1/2 top-full z-40 w-[min(64rem,calc(100vw-2rem))] -translate-x-1/2 border border-t-0 border-border bg-background/95 shadow-float backdrop-blur-xl">
-                <div className="flex overflow-hidden rounded-b-md">
+              <motion.div
+                key="mega-menu"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute left-1/2 top-full z-40 w-[min(64rem,calc(100vw-2rem))] -translate-x-1/2 border border-t-0 border-border bg-background/95 shadow-float backdrop-blur-xl"
+              >
+                <motion.div
+                  key={activeMenuItem.label}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex overflow-hidden rounded-b-md"
+                >
                   <div className="relative w-[30%] shrink-0 border-r border-border/50 bg-brand-50/50 p-8">
                     <div className="pointer-events-none absolute right-0 top-0 p-3 opacity-[0.03]">
                       <UnoptImage src="/images/logo-posgrado-educacion.webp" alt="Logo de fondo" width={200} height={200} style={{ width: 'auto', height: 'auto' }} />
@@ -288,9 +312,10 @@ export default function Header() {
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             {/* Noticias queda comentado temporalmente del menú principal */}
             {/*
@@ -313,7 +338,7 @@ export default function Header() {
               href={EXTERNAL_LINKS.AULA_VIRTUAL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:flex group items-center gap-2 rounded-lg bg-brand-950 px-5 py-2.5 lg:px-6 lg:py-3 text-xs font-black uppercase tracking-widest text-white transition-[background-color,box-shadow,transform] duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)] hover:bg-brand-800 hover:shadow-float hover:-translate-y-0.5 active:translate-y-0"
+              className={cn("hidden lg:flex group items-center gap-2 rounded-lg px-5 py-2.5 lg:px-6 lg:py-3 text-xs font-black uppercase tracking-widest transition-[background-color,box-shadow,transform] duration-[var(--motion-duration-standard)] ease-[var(--motion-ease)] hover:shadow-float hover:-translate-y-0.5 active:translate-y-0", transparente ? "bg-uncp-gold text-brand-950 hover:bg-gold-300" : "bg-brand-950 text-white hover:bg-brand-800")}
             >
               <LogIn className="h-4 w-4 text-uncp-gold group-hover:scale-[1.03] transition-transform duration-200" />
               <span>Aula Virtual</span>
@@ -322,7 +347,7 @@ export default function Header() {
             {/* Mobile Menu Button */}
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-brand-950 transition-colors hover:bg-brand-50 lg:hidden"
+              className={cn("flex h-11 w-11 items-center justify-center rounded-lg transition-colors lg:hidden", transparente ? "text-white hover:bg-white/10" : "text-brand-950 hover:bg-brand-50")}
               aria-label="Abrir menú"
             >
               {mobileMenuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
@@ -444,8 +469,9 @@ export default function Header() {
 
       {/* Overlay para oscurecer el fondo en desktop */}
       <div className={cn(
-        "hidden lg:block fixed inset-0 bg-brand-950/20 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-300 z-30 group-hover:opacity-100 has-[:hover]:opacity-100",
-        scrolled ? "top-20" : "top-24"
+        "hidden lg:block fixed inset-0 bg-brand-950/25 backdrop-blur-[2px] pointer-events-none transition-opacity duration-300 ease-[var(--motion-ease)] z-30",
+        activeSubmenu ? "opacity-100" : "opacity-0",
+        scrolled ? "top-[4.25rem]" : "top-20"
       )} />
     </>
   );

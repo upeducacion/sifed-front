@@ -8,7 +8,8 @@ import {
   Image as ImageIcon, 
   Folder,
   ArrowRight,
-  Newspaper
+  Newspaper,
+  CalendarCheck
 } from "lucide-react";
 
 export default function PortalManagementPage() {
@@ -40,6 +41,13 @@ export default function PortalManagementPage() {
       icon: Scale,
       href: "/admin/portal/documentos-normativos",
       color: "text-gold-700 bg-gold-50"
+    },
+    {
+      title: "Sustentaciones de Tesis",
+      description: "Sube la resolución (PDF o Word) y publica la fecha de sustentación.",
+      icon: CalendarCheck,
+      href: "/admin/portal/sustentaciones",
+      color: "text-blue-600 bg-blue-50"
     },
     {
       title: "Plana Docente",
