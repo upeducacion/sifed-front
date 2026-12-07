@@ -1,4 +1,3 @@
-import { UnoptImage } from "@/components/ui/unopt-image";
 import { getStorageUrl } from "@/lib/utils";
 import { fechaLarga, hora, type Sustentacion } from "@/lib/sustentaciones";
 
@@ -15,15 +14,16 @@ export default function SustentacionCard({ sustentacion: s }: { sustentacion: Su
       rel="noopener noreferrer"
       className="group block overflow-hidden rounded-lg border border-brand-200 bg-white shadow-sm transition-shadow hover:shadow-md"
     >
-      <div className="relative aspect-[4/5] bg-brand-100">
-        <UnoptImage
-          src={url}
-          alt={`Flyer de la sustentación de ${s.tesista}, ${fechaLarga(s.fecha)} a las ${hora(s.fecha)} h`}
-          fill
-          sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-          className="object-cover"
-        />
-      </div>
+      {/* <img> a propósito: el flyer ya es un PNG listo y next/image no admite rutas locales con parámetros */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt={`Flyer de la sustentación de ${s.tesista}, ${fechaLarga(s.fecha)} a las ${hora(s.fecha)} h`}
+        width={1080}
+        height={1350}
+        loading="lazy"
+        className="aspect-[4/5] w-full bg-brand-100 object-cover"
+      />
     </a>
   );
 }
