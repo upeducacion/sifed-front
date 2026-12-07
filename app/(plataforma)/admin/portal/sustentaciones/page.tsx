@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, FileUp, Loader2, Trash2 } from "lucide-react";
+import { ArrowLeft, FileUp, Loader2, Pencil, Trash2 } from "lucide-react";
 import { NoticiaService } from "@/lib/services/noticia-service";
 import { useToast } from "@/hooks/use-toast";
 import { fechaLarga, hora, type Sustentacion } from "@/lib/sustentaciones";
@@ -106,6 +106,9 @@ export default function SustentacionesAdminPage() {
   const [cargandoLista, setCargandoLista] = useState(true);
   const [confirmando, setConfirmando] = useState<number | null>(null);
   const [eliminando, setEliminando] = useState<number | null>(null);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [autoPublicar, setAutoPublicar] = useState(true);
+  const formularioRef = useRef<HTMLElement>(null);
 
   const cargarPublicadas = useCallback(async () => {
     try {
@@ -164,13 +167,26 @@ export default function SustentacionesAdminPage() {
       const res = await fetch("/api/sustentaciones/leer", { method: "POST", body: form });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "No se pudo leer el documento.");
-      setDatos({ ...VACIA, ...json.datos });
-      setFaltantes(json.faltantes ?? []);
+      const detectados: Sustentacion = { ...VACIA, ...json.datos };
+      const faltan: string[] = json.faltantes ?? [];
+      setEditandoId(null);
+
+      // Con todos los datos detectados, el flyer se crea y se publica solo; después se puede editar
+      if (autoPublicar && faltan.length === 0) {
+        setLeyendo(false);
+        const publicada = await guardar(detectados, null);
+        if (!publicada) {
+          setDatos(detectados);
+          setFaltantes([]);
+        }
+        return;
+      }
+
+      setDatos(detectados);
+      setFaltantes(faltan);
       showToast(
-        json.faltantes?.length
-          ? `Revisa lo que falta: ${json.faltantes.join(", ")}.`
-          : "Datos detectados. Revísalos y publica.",
-        json.faltantes?.length ? "error" : "success"
+        faltan.length ? `Revisa lo que falta: ${faltan.join(", ")}.` : "Datos detectados. Revísalos y publica.",
+        faltan.length ? "error" : "success"
       );
     } catch (error) {
       showToast(error instanceof Error ? error.message : "No se pudo leer el documento.", "error");
@@ -179,28 +195,39 @@ export default function SustentacionesAdminPage() {
     }
   };
 
-  const publicar = async () => {
-    if (!datos) return;
+  /** Abre una sustentación ya publicada para corregirla; al guardar se vuelve a generar el flyer. */
+  const editar = (id: number, s: Sustentacion) => {
+    setEditandoId(id);
+    setDatos({ ...VACIA, ...s, accesitario: s.accesitario ?? "" });
+    setFaltantes([]);
+    setConfirmando(null);
+    setTimeout(() => formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
+  /** Crea la publicación (idEditar = null) o actualiza una existente. Devuelve true si se guardó. */
+  const guardar = async (d: Sustentacion, idEditar: number | null): Promise<boolean> => {
     let paso = "revisar si ya existe";
     const sinDatos = [
-      !datos.tesista && "tesista",
-      !datos.titulo && "título",
-      !datos.fecha && "fecha y hora",
-      !datos.programa && "programa",
-      !datos.resolucion && "resolución",
+      !d.tesista && "tesista",
+      !d.titulo && "título",
+      !d.fecha && "fecha y hora",
+      !d.programa && "programa",
+      !d.resolucion && "resolución",
     ].filter(Boolean);
     if (sinDatos.length) {
       showToast(`Completa: ${sinDatos.join(", ")}.`, "error");
-      return;
+      return false;
     }
 
     setPublicando(true);
     try {
-      // Evita publicar dos veces la misma resolución.
-      const lista = await NoticiaService.getSustentacionesPublic();
-      if (lista.some((n) => sustentacionDeNoticia(n)?.resolucion === datos.resolucion)) {
-        showToast("Esa resolución ya está publicada.", "error");
-        return;
+      // Evita publicar dos veces la misma resolución (al editar no aplica).
+      if (idEditar === null) {
+        const lista = await NoticiaService.getSustentacionesPublic();
+        if (lista.some((n) => sustentacionDeNoticia(n)?.resolucion === d.resolucion)) {
+          showToast("Esa resolución ya está publicada.", "error");
+          return false;
+        }
       }
 
       // Busca la sección "Sustentaciones" y la crea si no existe.
@@ -218,9 +245,10 @@ export default function SustentacionesAdminPage() {
       }
 
       const limpia: Sustentacion = {
-        ...datos,
-        jurados: datos.jurados.filter(Boolean),
-        accesitario: datos.accesitario || undefined,
+        ...d,
+        flyer: undefined,
+        jurados: d.jurados.filter(Boolean),
+        accesitario: d.accesitario || undefined,
       };
 
       paso = "guardar la noticia";
@@ -246,18 +274,33 @@ export default function SustentacionesAdminPage() {
       form.append("imagen", await flyer.blob(), `flyer-sustentacion-${limpia.resolucion.replace(/\W+/g, "-")}.png`);
 
       paso = "guardar la noticia";
-      await NoticiaService.create(form);
+      if (idEditar === null) await NoticiaService.create(form);
+      else await NoticiaService.update(idEditar, form);
 
-      showToast("¡Sustentación publicada!", "success");
+      showToast(
+        idEditar === null
+          ? autoPublicar
+            ? "¡Flyer creado y sustentación publicada! Si hay un error, puedes editarla abajo."
+            : "¡Sustentación publicada!"
+          : "Cambios guardados; el flyer se actualizó.",
+        "success"
+      );
       setDatos(null);
       setFaltantes([]);
+      setEditandoId(null);
       cargarPublicadas();
+      return true;
     } catch (error) {
-      console.error(`Error al publicar sustentación (paso: ${paso}):`, error);
-      showToast(`No se pudo publicar (al ${paso}): ${motivoDeError(error)}`, "error");
+      console.error(`Error al guardar sustentación (paso: ${paso}):`, error);
+      showToast(`No se pudo guardar (al ${paso}): ${motivoDeError(error)}`, "error");
+      return false;
     } finally {
       setPublicando(false);
     }
+  };
+
+  const publicar = () => {
+    if (datos) void guardar(datos, editandoId);
   };
 
   return (
@@ -269,7 +312,7 @@ export default function SustentacionesAdminPage() {
         <div>
           <h2 className="text-2xl font-serif font-bold text-brand-950">Sustentaciones de tesis</h2>
           <p className="text-muted-foreground text-sm">
-            Sube la resolución (PDF o Word): se detectan los datos y los publicas en la web.
+            Sube la resolución (PDF o Word): se detectan los datos, se crea el flyer y se publica en la web.
           </p>
         </div>
       </div>
@@ -286,9 +329,19 @@ export default function SustentacionesAdminPage() {
         <input type="file" accept=".pdf,.docx" className="sr-only" onChange={alElegirArchivo} disabled={leyendo} />
       </label>
 
+      <label className="flex items-start gap-2 text-sm text-brand-900">
+        <input type="checkbox" className="mt-0.5" checked={autoPublicar} onChange={(e) => setAutoPublicar(e.target.checked)} />
+        <span>
+          <strong>Publicar automáticamente</strong> al subir la resolución, si se detectan todos los datos. Después se puede
+          editar en la lista de abajo.
+        </span>
+      </label>
+
       {datos && (
-        <section className="space-y-4 rounded-lg border border-brand-100 bg-white p-6">
-          <h3 className="text-lg font-bold text-brand-950">Revisa antes de publicar</h3>
+        <section ref={formularioRef} className="space-y-4 rounded-lg border border-brand-100 bg-white p-6">
+          <h3 className="text-lg font-bold text-brand-950">
+            {editandoId === null ? "Revisa antes de publicar" : "Editar sustentación publicada"}
+          </h3>
           <VistaFlyer datos={datos} />
           {faltantes.length > 0 && (
             <p className="rounded-md bg-gold-50 p-3 text-sm text-gold-800">
@@ -340,7 +393,7 @@ export default function SustentacionesAdminPage() {
           <div className="flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => { setDatos(null); setFaltantes([]); }}
+              onClick={() => { setDatos(null); setFaltantes([]); setEditandoId(null); }}
               className="rounded-md border border-brand-200 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50"
             >
               Cancelar
@@ -352,7 +405,7 @@ export default function SustentacionesAdminPage() {
               className="inline-flex items-center gap-2 rounded-md bg-brand-950 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60"
             >
               {publicando && <Loader2 className="h-4 w-4 animate-spin" />}
-              Publicar sustentación
+              {editandoId === null ? "Publicar sustentación" : "Guardar cambios"}
             </button>
           </div>
         </section>
@@ -403,13 +456,22 @@ export default function SustentacionesAdminPage() {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmando(id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" /> Eliminar
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => editar(id, s)}
+                        className="inline-flex items-center gap-1 rounded-md border border-brand-200 px-3 py-1.5 text-sm font-semibold text-brand-800 hover:bg-brand-50"
+                      >
+                        <Pencil className="h-4 w-4" /> Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmando(id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" /> Eliminar
+                      </button>
+                    </div>
                   )}
                 </li>
               );
